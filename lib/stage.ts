@@ -18,6 +18,10 @@ const POKE_MS = 200;
 const NOTCH = 50;
 const WHEEL_QUIET_MS = 180;
 const WHEEL_REPEAT_MS = 480;
+/** With no scrolling for this long, the page should be resting on a screen. */
+const REST_MS = 150;
+const RETRY_MS = 500;
+const MAX_TRIES = 3;
 const railColors: Record<Tone, string> = {
   sky: toneColors.navy,
   yellow: toneColors.navy,
@@ -62,6 +66,10 @@ export function startStage(canvas: HTMLCanvasElement): () => void {
   let pokeTimer = 0;
   let ball = 0;
   let position = 0;
+  let followed = -1;
+  let restTimer = 0;
+  let tries = 0;
+  let isTouching = false;
   let board = { x: 0, y: 0, scale: 1 };
   let track = { left: 0, right: 0, y: 0 };
 
@@ -92,6 +100,7 @@ export function startStage(canvas: HTMLCanvasElement): () => void {
 
   /** Matches everything to the scroll. The blocks then spring after it. */
   function follow() {
+    followed = scrollY;
     position = readPosition();
     const index = Math.round(position);
     if (index !== current) {
@@ -109,6 +118,31 @@ export function startStage(canvas: HTMLCanvasElement): () => void {
       element?.style.setProperty("opacity", opacity.toFixed(3));
     });
     wake();
+  }
+
+  /**
+   * Browsers normally finish a snap themselves, but iOS can drop one and leave
+   * the page between two screens. This finishes it: gently, then at once.
+   */
+  function rest() {
+    follow();
+    const isZoomed = (visualViewport?.scale ?? 1) > 1.01;
+    if (!live || isTouching || isZoomed || document.querySelector("dialog[open]"))
+      return;
+    const end = root.scrollHeight - innerHeight;
+    const top = Math.min(sections[current].offsetTop, end);
+    if (Math.abs(scrollY - top) < 2) {
+      tries = 0;
+      return;
+    }
+    if (tries >= MAX_TRIES) return;
+    scrollTo({ top, behavior: tries === 0 ? "smooth" : "instant" });
+    tries++;
+    restSoon(RETRY_MS);
+  }
+  function restSoon(delay = REST_MS) {
+    clearTimeout(restTimer);
+    restTimer = window.setTimeout(rest, delay);
   }
 
   function draw() {
@@ -183,6 +217,8 @@ export function startStage(canvas: HTMLCanvasElement): () => void {
     // After a long gap, carry on from here rather than rushing to catch up.
     owed += Math.min(0.05, (now - last) / 1000);
     last = now;
+    // Scroll events can arrive late or not at all, so check for ourselves.
+    if (scrollY !== followed) follow();
     const goal = ballGoal();
     while (owed >= STEP) {
       for (const b of blocks) step(b, pointer);
@@ -289,8 +325,21 @@ export function startStage(canvas: HTMLCanvasElement): () => void {
     );
     scrollTo({ top: sections[next].offsetTop, behavior: "smooth" });
   };
+  const onScroll = () => {
+    follow();
+    restSoon();
+  };
+  const onTouch = (event: TouchEvent) => {
+    isTouching = event.touches.length > 0;
+    tries = 0;
+    restSoon();
+  };
   const onVisibility = () => {
-    if (!document.hidden) return wake();
+    if (!document.hidden) {
+      wake();
+      return restSoon();
+    }
+    isTouching = false;
     cancelAnimationFrame(frame);
     frame = 0;
   };
@@ -300,7 +349,11 @@ export function startStage(canvas: HTMLCanvasElement): () => void {
   sections.forEach((section) => resize.observe(section));
   const stop = new AbortController();
   const options = { passive: true, signal: stop.signal };
-  addEventListener("scroll", follow, options);
+  addEventListener("scroll", onScroll, options);
+  addEventListener("resize", onScroll, options);
+  addEventListener("touchstart", onTouch, options);
+  addEventListener("touchend", onTouch, options);
+  addEventListener("touchcancel", onTouch, options);
   addEventListener("pointermove", onMove, options);
   addEventListener("pointerdown", onDown, options);
   addEventListener("wheel", onWheel, { passive: false, signal: stop.signal });
@@ -313,6 +366,7 @@ export function startStage(canvas: HTMLCanvasElement): () => void {
     stop.abort();
     resize.disconnect();
     clearTimeout(pokeTimer);
+    clearTimeout(restTimer);
     cancelAnimationFrame(frame);
     words.forEach((element) => element?.style.removeProperty("opacity"));
     delete root.dataset.motion;

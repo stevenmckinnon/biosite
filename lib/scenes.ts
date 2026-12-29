@@ -51,6 +51,7 @@ const C = {
   shell: "#cc803d",
   ring: "#8c4f24",
   mist: "#c9cfe4",
+  frost: "#e6e9f4",
   sunset: "#ff9d5c",
   crab: "#e8623f",
   claw: "#ad3d29",
@@ -240,14 +241,14 @@ export const scenes: Record<SceneName, Block[]> = {
     block(150, 102, 190, 120, C.yellow),
     block(120, 72, 90, 12, C.navy),
     block(150, 94, 150, 10, C.white),
+    // The folds share the envelope's own corners, so no edges double up.
     block(150, 186, 276, 150, C.white),
-    wedge(64, 206, 100, 100, C.mist, Math.PI / 2),
-    wedge(236, 206, 100, 100, C.mist, -Math.PI / 2),
-    wedge(150, 164, 270, 100, C.mist, Math.PI),
-    wedge(150, 158, 250, 88, C.white, Math.PI),
-    ball(150, 196, 54, 54, C.red, 0, 0.46),
-    block(141, 196, 9, 20, C.white, -0.75, 0.6),
-    block(157, 192, 9, 32, C.white, 0.75, 0.66),
+    wedge(150, 212, 276, 98, C.frost),
+    wedge(150, 157, 276, 92, C.mist, Math.PI),
+    ball(150, 194, 56, 56, C.red, 0, 0.46),
+    // Two arms of a tick, meeting in one square corner.
+    block(140.8, 197.4, 8, 20, C.white, -Math.PI / 4, 0.6),
+    block(154.2, 192.4, 8, 34, C.white, Math.PI / 4, 0.66),
   ],
 };
 
