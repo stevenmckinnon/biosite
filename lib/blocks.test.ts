@@ -12,6 +12,7 @@ import {
   step,
 } from "./blocks.ts";
 import { BLOCK_COUNT, BOARD, scenes, type SceneName } from "./scenes.ts";
+import { silhouettes } from "./silhouettes.ts";
 
 const names = Object.keys(scenes) as SceneName[];
 const pictures = names.map((name) => scenes[name]);
@@ -36,6 +37,17 @@ test("every shape has the same number of points and fills its box", () => {
     const ys = points.map(([, y]) => y);
     for (const edge of [Math.max(...xs), -Math.min(...xs), Math.max(...ys), -Math.min(...ys)])
       assert.ok(Math.abs(edge - 1) < 1e-9, `edge at ${edge}`);
+  }
+});
+
+test("one-piece shapes keep all their corners", () => {
+  for (const [name, corners] of Object.entries(silhouettes)) {
+    const points = outlines[name as keyof typeof silhouettes];
+    for (const [x, y] of corners)
+      assert.ok(
+        points.some(([px, py]) => Math.hypot(px - x, py - y) < 1e-9),
+        `${name} lost a corner`,
+      );
   }
 });
 
@@ -75,6 +87,24 @@ test("stopping half way holds the blocks between two pictures", () => {
     );
   });
   assert.ok(travelled.length > BLOCK_COUNT / 2);
+});
+
+test("blocks keep a whole shape for most of the way", () => {
+  const blocks = makeSet();
+  let whole = 0;
+  let total = 0;
+  for (let position = 0; position < names.length - 1; position += 0.05)
+    for (const b of blocks) {
+      settle(b, position);
+      const isWhole = Object.values(outlines).some((outline) =>
+        outline.every(
+          ([x, y], i) => Math.hypot(b.points[i][0] - x, b.points[i][1] - y) < 1e-6,
+        ),
+      );
+      if (isWhole) whole++;
+      total++;
+    }
+  assert.ok(whole / total > 0.85, `whole ${((100 * whole) / total).toFixed()}%`);
 });
 
 test("scrolling back undoes scrolling forward", () => {
