@@ -57,6 +57,11 @@ export function startStage(canvas: HTMLCanvasElement): () => void {
     BLOCK_COUNT,
   );
 
+  const screen = document.createElement("div");
+  screen.style.cssText =
+    "position:fixed;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none";
+  document.body.append(screen);
+
   let current = -1;
   let live = false;
   let frame = 0;
@@ -80,7 +85,8 @@ export function startStage(canvas: HTMLCanvasElement): () => void {
   function readPosition(): number {
     const height = sections[0].offsetHeight;
     const lastStart = (sections.length - 2) * height;
-    const end = root.scrollHeight - innerHeight;
+    const lastTop = lastStart + height;
+    const end = Math.min(root.scrollHeight - innerHeight, lastTop);
     return scrollY <= lastStart || end <= lastStart
       ? clamp(scrollY / height, 0, sections.length - 1)
       : sections.length - 2 + clamp((scrollY - lastStart) / (end - lastStart), 0, 1);
@@ -233,9 +239,11 @@ export function startStage(canvas: HTMLCanvasElement): () => void {
 
   /** Reads the layout from the page, so CSS alone decides where things go. */
   function measure() {
+    // Sections are one small-viewport screen tall unless their text needs more.
+    // innerHeight can't tell us that: Safari's floating bar makes it shorter.
     const tooTall = sections.some(
-      (section) => section.offsetHeight > sections[0].offsetHeight + 1,
-    ) || sections[0].offsetHeight > innerHeight + 1;
+      (section) => section.offsetHeight > screen.offsetHeight + 1,
+    );
     const canMove = !reduced.matches && !tooTall;
     root.dataset.motion = canMove ? "live" : "still";
 
@@ -346,6 +354,7 @@ export function startStage(canvas: HTMLCanvasElement): () => void {
 
   const resize = new ResizeObserver(measure);
   resize.observe(canvas);
+  resize.observe(screen);
   sections.forEach((section) => resize.observe(section));
   const stop = new AbortController();
   const options = { passive: true, signal: stop.signal };
@@ -365,6 +374,7 @@ export function startStage(canvas: HTMLCanvasElement): () => void {
   return () => {
     stop.abort();
     resize.disconnect();
+    screen.remove();
     clearTimeout(pokeTimer);
     clearTimeout(restTimer);
     cancelAnimationFrame(frame);
