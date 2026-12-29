@@ -1,36 +1,26 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# mckinnon.bio
 
-## Getting Started
-
-First, run the development server:
+Steve McKinnon's link in bio. One set of toy blocks rebuilds itself into a picture for each thing he does.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm dev        # http://localhost:3000
+pnpm test       # block physics and pictures
+pnpm lint
+pnpm typecheck
+pnpm build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Changing things
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Words and links:** `lib/stops.ts`. Social links are in `components/social-links.tsx`.
+- **Pictures:** `lib/scenes.ts`. Each one is a list of blocks, back to front, on a 300 by 300 board. Give a block a `pop` time and it jumps in after the rest.
+- **How it moves:** the springs at the top of `lib/blocks.ts`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+A new screen needs an entry in `stops` and a picture in `scenes`. If it isn't one of the apps, check `allLinks` too, because that list is put together by position.
 
-## Learn More
+## How it works
 
-To learn more about Next.js, take a look at the following resources:
+The server sends every word, link and picture as plain HTML and SVG. `lib/stage.ts` then draws the moving blocks on a canvas over the top, reading their position from the page's own layout. It hands back to the still pictures when the visitor prefers reduced motion or when a screen's text is too tall for the window.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The design note is in `docs/superpowers/specs/`.

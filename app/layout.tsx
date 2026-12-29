@@ -1,97 +1,67 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-
-import { Rubik } from "next/font/google";
+import { Lilita_One, Nunito } from "next/font/google";
+import { stops, toneColors } from "@/lib/stops";
 import "./globals.css";
 
-const fontSans = Rubik({
+const display = Lilita_One({
+  weight: "400",
   subsets: ["latin"],
-  variable: "--font-sans",
-  display: "swap",
+  variable: "--font-lilita",
 });
+
+const body = Nunito({
+  subsets: ["latin"],
+  variable: "--font-nunito",
+});
+
+const title = "Steve McKinnon";
+const description =
+  "Steve McKinnon films wrestling, takes photographs and builds apps. Based in Glasgow.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://mckinnon.bio"),
-  title: {
-    default: `Steve McKinnon`,
-    template: `%s | Steve McKinnon`,
-  },
-  description:
-    "Bio site for Steve McKinnon, a photographer and camera operator based in Glasgow.",
+  title,
+  description,
+  alternates: { canonical: "/" },
+  manifest: "/site.webmanifest",
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
-      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
     ],
-    apple: [
-      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
-    ],
-    other: [
-      { rel: "mask-icon", url: "/safari-pinned-tab.svg", color: "#000000" },
-    ],
+    apple: "/apple-touch-icon.png",
   },
-  manifest: "/site.webmanifest",
   openGraph: {
-    title: `Steve McKinnon`,
-    description:
-      "Bio site for Steve McKinnon, a photographer and camera operator based in Glasgow.",
-    url: "https://mckinnon.bio",
-    siteName: `Steve McKinnon`,
-    locale: "en_US",
+    title,
+    description,
+    url: "/",
+    siteName: title,
+    locale: "en_GB",
     type: "website",
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
-  twitter: {
-    title: `Steve McKinnon`,
-    card: "summary_large_image",
-  },
-  verification: {
-    google: "",
-    yandex: "",
-  },
+  twitter: { card: "summary_large_image", title, description },
 };
 
-const RootLayout = ({ children }: { children: React.ReactNode }) => {
-  return (
-    <html lang="en" className="dark">
-      <head>
-        <meta name="theme-color" content="var(--background)" />
-      </head>
-      <body className={`${fontSans.className} dark:bg-black dark:text-white`}>
-        <div className="fixed inset-0 -z-10 h-full w-full">
-          <div className="relative h-full w-full">
-            <div
-              className="absolute -top-40 -right-20 h-[500px] w-[500px] rounded-full bg-gradient-to-r from-blue-600 to-teal-400 opacity-20 blur-[100px] animate-pulse"
-              style={{ animationDuration: "8s" }}
-            />
-            <div
-              className="absolute top-1/2 left-1/3 h-[400px] w-[400px] rounded-full bg-gradient-to-r from-cyan-500 to-emerald-500 opacity-20 blur-[100px] animate-pulse"
-              style={{ animationDuration: "10s" }}
-            />
-            <div
-              className="absolute -bottom-40 -left-20 h-[500px] w-[500px] rounded-full bg-gradient-to-r from-blue-500 to-green-400 opacity-20 blur-[100px] animate-pulse"
-              style={{ animationDuration: "12s" }}
-            />
-          </div>
-        </div>
-        <main className="min-h-screen relative z-0">{children}</main>
-        <Analytics />
-        <SpeedInsights />
-      </body>
-    </html>
-  );
+export const viewport: Viewport = {
+  themeColor: toneColors[stops[0].tone],
+  viewportFit: "cover",
 };
+
+const RootLayout = ({ children }: { children: React.ReactNode }) => (
+  <html
+    lang="en-GB"
+    data-tone={stops[0].tone}
+    className={`${display.variable} ${body.variable}`}
+    suppressHydrationWarning
+  >
+    <body>
+      {children}
+      <Analytics />
+      <SpeedInsights />
+    </body>
+  </html>
+);
 
 export default RootLayout;
