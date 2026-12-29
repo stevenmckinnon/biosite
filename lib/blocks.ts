@@ -1,4 +1,7 @@
 import type { Block, Shape } from "./scenes.ts";
+import { type Silhouette, silhouettes } from "./silhouettes.ts";
+
+type SimpleShape = Exclude<Shape, Silhouette>;
 
 export type Point = [x: number, y: number];
 
@@ -15,7 +18,7 @@ const SIZE = { stiffness: 420, damping: 28 };
 const CATCH_UP = 34;
 
 /** Distance from the centre of a 2 by 2 box to the shape's edge, by direction. */
-function reach(shape: Shape, cos: number, sin: number): number {
+function reach(shape: SimpleShape, cos: number, sin: number): number {
   const toBase = sin > 0 ? 1 / sin : Infinity;
   switch (shape) {
     case "block":
@@ -35,7 +38,7 @@ function reach(shape: Shape, cos: number, sin: number): number {
   }
 }
 
-function outline(shape: Shape): Point[] {
+function outline(shape: SimpleShape): Point[] {
   return Array.from({ length: OUTLINE_POINTS }, (_, i) => {
     const angle = (i / OUTLINE_POINTS) * 2 * Math.PI;
     const cos = Math.cos(angle);
@@ -45,12 +48,53 @@ function outline(shape: Shape): Point[] {
   });
 }
 
+const ring = outline("ball");
+
+/**
+ * Walks round a one-piece shape, keeping every corner and spreading the other
+ * points along the edges. Starts where it lines up best with a ball, so it
+ * doesn't twist as it changes into something else.
+ */
+export function trace(corners: Point[]): Point[] {
+  const edges = corners.map((from, i) => {
+    const to = corners[(i + 1) % corners.length];
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    return { from, to, length, parts: 1 };
+  });
+  for (let used = corners.length; used < OUTLINE_POINTS; used++) {
+    const longest = edges.reduce((a, b) =>
+      b.length / b.parts > a.length / a.parts ? b : a,
+    );
+    longest.parts++;
+  }
+  const points = edges.flatMap(({ from, to, parts }) =>
+    Array.from({ length: parts }, (_, i): Point => [
+      from[0] + ((to[0] - from[0]) * i) / parts,
+      from[1] + ((to[1] - from[1]) * i) / parts,
+    ]),
+  );
+  const mismatch = (start: number) =>
+    ring.reduce((sum, [x, y], i) => {
+      const [px, py] = points[(start + i) % OUTLINE_POINTS];
+      return sum + (px - x) ** 2 + (py - y) ** 2;
+    }, 0);
+  let best = 0;
+  for (let i = 1; i < OUTLINE_POINTS; i++)
+    if (mismatch(i) < mismatch(best)) best = i;
+  return [...points.slice(best), ...points.slice(0, best)];
+}
+
+const traced = Object.fromEntries(
+  Object.entries(silhouettes).map(([name, corners]) => [name, trace(corners)]),
+) as Record<Silhouette, Point[]>;
+
 /** Every shape has the same number of points, so any shape can become any other. */
 export const outlines: Record<Shape, Point[]> = {
   block: outline("block"),
-  ball: outline("ball"),
+  ball: ring,
   dome: outline("dome"),
   wedge: outline("wedge"),
+  ...traced,
 };
 
 /** Where one block sits in one picture, and the way it gets there. */
@@ -133,6 +177,8 @@ export function assign(from: Block[], scene: Block[]): number[] {
   return places;
 }
 
+const SPIN_SIZE = 64;
+
 /** Plans the whole page: which block goes where, for every picture in turn. */
 export function createBlocks(
   pictures: Block[][],
@@ -153,9 +199,11 @@ export function createBlocks(
     places.forEach((place, i) => {
       const block = scene[place];
       const before = routes[i][n - 1]?.turn ?? block.turn;
-      // The short way round, with the odd full spin for fun.
+      // The short way round, with the odd full spin for fun. Big blocks would
+      // sweep across everything else, so only small ones spin.
+      const isSmall = Math.max(block.width, block.height) <= SPIN_SIZE;
       let turn = block.turn + Math.round((before - block.turn) / lap) * lap;
-      if (n > 0 && random() < 0.25) turn += random() < 0.5 ? lap : -lap;
+      if (n > 0 && isSmall && random() < 0.35) turn += random() < 0.5 ? lap : -lap;
       routes[i].push({
         block,
         rgb: toRgb(block.color),
@@ -220,15 +268,16 @@ export function aim(b: LiveBlock, position: number): void {
   goal.width = isAway ? 0 : mix(from.block.width, to.block.width, travel);
   goal.height = isAway ? 0 : mix(from.block.height, to.block.height, travel);
 
+  // Shape and colour change over quickly in the middle. The rest of the way a
+  // block is one solid thing or the other, not a lump in between.
+  const change = smooth(clamp01((travel - 0.41) / 0.18));
   const a = outlines[from.block.shape];
   const z = outlines[to.block.shape];
   for (let i = 0; i < OUTLINE_POINTS; i++) {
-    goal.points[i][0] = mix(a[i][0], z[i][0], travel);
-    goal.points[i][1] = mix(a[i][1], z[i][1], travel);
+    goal.points[i][0] = mix(a[i][0], z[i][0], change);
+    goal.points[i][1] = mix(a[i][1], z[i][1], change);
   }
-  // Colours change over quickly in the middle, so they never look muddy.
-  const tint = smooth(clamp01((travel - 0.35) / 0.3));
-  for (let i = 0; i < 3; i++) goal.rgb[i] = mix(from.rgb[i], to.rgb[i], tint);
+  for (let i = 0; i < 3; i++) goal.rgb[i] = mix(from.rgb[i], to.rgb[i], change);
   b.layer = travel < 0.5 ? from.layer : to.layer;
 }
 

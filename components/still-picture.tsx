@@ -1,4 +1,5 @@
 import { BOARD, type Block, EDGE, type SceneName, scenes } from "@/lib/scenes";
+import { silhouettes } from "@/lib/silhouettes";
 
 function StillBlock({ shape, x, y, width, height, color, turn }: Block) {
   const w = (width - EDGE) / 2;
@@ -19,6 +20,12 @@ function StillBlock({ shape, x, y, width, height, color, turn }: Block) {
       return (
         <path d={`M${-w} ${h}A${w} ${h * 2} 0 0 1 ${w} ${h}z`} {...common} />
       );
+    default: {
+      const corners = silhouettes[shape].map(
+        ([cx, cy]) => `${(cx * w).toFixed(1)} ${(cy * h).toFixed(1)}`,
+      );
+      return <path d={`M${corners.join("L")}z`} {...common} />;
+    }
   }
 }
 

@@ -1,8 +1,11 @@
+import type { Silhouette } from "./silhouettes.ts";
+
 /**
- * Every picture is built from four shapes on a 300 by 300 board. Blocks are
- * listed back to front, and x and y are the centre of the block.
+ * Every picture is built from four simple shapes and a few one-piece ones, on a
+ * 300 by 300 board. Blocks are listed back to front, and x and y are the centre
+ * of the block.
  */
-export type Shape = "block" | "ball" | "dome" | "wedge";
+export type Shape = "block" | "ball" | "dome" | "wedge" | Silhouette;
 
 export interface Block {
   shape: Shape;
@@ -75,6 +78,14 @@ const block = make("block");
 const ball = make("ball");
 const dome = make("dome");
 const wedge = make("wedge");
+const tick = make("tick");
+const receipt = make("receipt");
+const claw = make("claw");
+const arch = make("arch");
+const snail = make("snail");
+const hat = make("hat");
+const hair = make("hair");
+const glasses = make("glasses");
 
 /** A block and its reflection on the other side of the board. */
 const pair = (b: Block): Block[] => [b, { ...b, x: BOARD - b.x, turn: -b.turn }];
@@ -87,11 +98,9 @@ export const scenes: Record<SceneName, Block[]> = {
     ...pair(ball(84, 134, 20, 32, C.skin)),
     ball(150, 130, 126, 164, C.skin),
     dome(150, 183, 122, 66, C.beard, Math.PI),
-    dome(150, 70, 138, 64, C.hair),
-    ...pair(block(89, 108, 13, 40, C.hair)),
+    hair(150, 83, 138, 90, C.hair),
     dome(150, 176, 42, 12, C.skin, Math.PI),
-    ...pair(block(121, 124, 50, 32, C.ink)),
-    block(150, 116, 24, 8, C.ink),
+    glasses(150, 124, 108, 32, C.ink),
     block(112, 120, 8, 18, C.sky, 0.5, 0.42),
     block(170, 120, 8, 18, C.sky, 0.5, 0.5),
     ball(150, 148, 16, 22, C.shade),
@@ -100,7 +109,7 @@ export const scenes: Record<SceneName, Block[]> = {
     block(116, 238, 13, 112, C.white, 0.38),
     block(204, 238, 13, 112, C.white, -0.38),
     block(160, 236, 13, 108, C.mist),
-    block(160, 184, 52, 16, C.yellow),
+    block(160, 184, 66, 16, C.yellow),
     block(84, 128, 34, 46, C.blue),
     block(48, 128, 44, 72, C.sky),
     block(165, 128, 140, 88, C.white),
@@ -153,10 +162,7 @@ export const scenes: Record<SceneName, Block[]> = {
   ],
   snag: [
     block(150, 252, 284, 12, C.navy),
-    wedge(34, 230, 54, 34, C.snail),
-    block(146, 230, 206, 34, C.snail),
-    block(228, 178, 42, 120, C.snail),
-    ball(234, 122, 62, 56, C.snail),
+    snail(136, 170.5, 258, 153, C.snail),
     ball(118, 152, 154, 154, C.shell),
     ball(118, 152, 118, 118, C.ring),
     ball(118, 152, 88, 88, C.shell),
@@ -164,8 +170,7 @@ export const scenes: Record<SceneName, Block[]> = {
     ball(118, 152, 24, 24, C.shell),
     ball(250, 128, 11, 11, C.ink),
     ball(230, 128, 11, 11, C.ink),
-    dome(232, 90, 72, 46, C.white),
-    block(238, 110, 98, 11, C.white),
+    hat(238, 91, 98, 50, C.white),
     block(274, 190, 40, 52, C.white, 0.12),
     block(275, 180, 22, 8, C.red, 0.12, 0.5),
     block(273, 196, 22, 8, C.mist, 0.12, 0.58),
@@ -174,16 +179,14 @@ export const scenes: Record<SceneName, Block[]> = {
     ...[100, 133, 167, 200].map((x) => block(x, 226, 16, 40, C.claw)),
     ...pair(block(62, 162, 56, 16, C.claw, 0.6)),
     ...pair(block(122, 100, 13, 40, C.crab)),
-    dome(150, 128, 164, 54, C.crab),
-    block(150, 176, 164, 70, C.crab),
+    arch(150, 156, 164, 110, C.crab),
     block(150, 184, 164, 32, C.hiVis),
     block(150, 184, 164, 9, C.white),
     ...pair(ball(122, 76, 36, 36, C.white)),
     ball(126, 78, 15, 15, C.ink, 0, 0.42),
     ball(182, 78, 15, 15, C.ink, 0, 0.42),
     dome(150, 150, 40, 16, C.ink, Math.PI),
-    ...pair(ball(36, 120, 54, 54, C.crab)),
-    ...pair(wedge(36, 102, 20, 34, C.navy, Math.PI)),
+    ...pair(claw(36, 120, 54, 54, C.crab, 0.2)),
   ],
   dashbar: [
     block(150, 256, 46, 40, C.ink),
@@ -205,10 +208,7 @@ export const scenes: Record<SceneName, Block[]> = {
     ball(264, 54, 13, 13, C.green, 0, 0.55),
   ],
   caley: [
-    ...[0, 1, 2, 3, 4, 5].map((i) =>
-      wedge(75 + i * 30, 266, 30, 20, C.white, Math.PI),
-    ),
-    block(150, 146, 180, 222, C.white),
+    receipt(150, 155, 180, 241, C.white),
     block(108, 62, 64, 22, C.navy),
     ball(216, 62, 26, 26, C.sky),
     block(106, 98, 60, 11, C.mist),
@@ -219,8 +219,7 @@ export const scenes: Record<SceneName, Block[]> = {
     block(218, 146, 28, 11, C.navy),
     block(156, 204, 144, 60, C.red, -0.16, 0.46),
     block(156, 204, 122, 40, C.white, -0.16, 0.46),
-    block(143, 211, 11, 24, C.red, -0.85, 0.62),
-    block(166, 202, 11, 42, C.red, 0.75, 0.68),
+    tick(156, 204, 50, 39, C.red, -0.16, 0.62),
   ],
   marquee: [
     wedge(150, 250, 110, 44, C.ink),
@@ -229,13 +228,13 @@ export const scenes: Record<SceneName, Block[]> = {
     block(150, 134, 260, 168, C.sunset),
     ball(150, 126, 106, 106, C.yellow),
     block(150, 192, 260, 52, C.navy),
+    // The hull is in front, so the sails and mast tuck in behind it.
+    wedge(169, 135, 46, 68, C.white),
+    wedge(133, 141, 32, 56, C.red),
+    block(150, 133, 6, 74, C.navy),
     dome(150, 176, 86, 24, C.white, Math.PI),
-    wedge(168, 132, 46, 62, C.white),
-    wedge(134, 138, 32, 48, C.red),
-    block(150, 132, 6, 72, C.navy),
-    ...pair(block(30, 134, 20, 168, C.red)),
-    ...pair(block(50, 134, 16, 168, C.claw)),
-    ...pair(block(66, 134, 14, 168, C.red)),
+    ...pair(block(48, 134, 56, 168, C.red)),
+    ...pair(block(48, 134, 16, 168, C.claw)),
   ],
   letter: [
     block(150, 102, 190, 120, C.yellow),
@@ -246,9 +245,7 @@ export const scenes: Record<SceneName, Block[]> = {
     wedge(150, 212, 276, 98, C.frost),
     wedge(150, 157, 276, 92, C.mist, Math.PI),
     ball(150, 194, 56, 56, C.red, 0, 0.46),
-    // Two arms of a tick, meeting in one square corner.
-    block(140.8, 197.4, 8, 20, C.white, -Math.PI / 4, 0.6),
-    block(154.2, 192.4, 8, 34, C.white, Math.PI / 4, 0.66),
+    tick(150, 195, 38, 29, C.white, 0, 0.62),
   ],
 };
 
